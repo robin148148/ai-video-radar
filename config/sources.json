@@ -73,6 +73,42 @@
   },
   "rss_channels": [
     {
+      "name": "Nhật Anh AI",
+      "channel_id": "UCA_COBb6hjOWBYGRUBHwy6g",
+      "enabled": true,
+      "limit": 6
+    },
+    {
+      "name": "Revid API",
+      "channel_id": "UCGeEt6WJdqWJHSQM_rG1kTw",
+      "enabled": true,
+      "limit": 6
+    },
+    {
+      "name": "Thanh Trần - 5 Phút AI",
+      "channel_id": "UCTumIe5W_2OoKUEDAq3xsKQ",
+      "enabled": true,
+      "limit": 6
+    },
+    {
+      "name": "Văn Thế Web",
+      "channel_id": "UCtL4Qaa-Aa-AHM614Zew9yQ",
+      "enabled": true,
+      "limit": 6
+    },
+    {
+      "name": "Huy Nguyễn - Mr AI",
+      "channel_id": "UCbyOTgX9c5MhjHqVyBLHMwA",
+      "enabled": true,
+      "limit": 6
+    },
+    {
+      "name": "Phan Đông Giang - Học AI",
+      "channel_id": "UCpmi5UqPZjMMMYMlRzRU8dg",
+      "enabled": true,
+      "limit": 6
+    },
+    {
       "name": "Anthropic",
       "channel_id": "UCrDwWp7EBBv4NwvScIpBDOA",
       "enabled": true,
@@ -104,7 +140,12 @@
     "codex",
     "cowork",
     "mcp",
-    "agent"
+    "agent",
+    "prompt",
+    "gemini",
+    "ai",
+    "automation",
+    "tự động"
   ],
   "transcript": {
     "enabled": true,
