@@ -1,0 +1,76 @@
+name: AI Video Radar Daily Scan
+
+on:
+  schedule:
+    # 23:30 UTC = 06:30 giờ Việt Nam (UTC+7) hàng ngày
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+    inputs:
+      max_candidates:
+        description: 'Số lượng video ứng viên tối đa gửi cho AI (mặc định theo config)'
+        required: false
+        default: ''
+      skip_seen:
+        description: 'Bỏ qua kiểm tra video đã quét (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-video-radar-scan
+  cancel-in-progress: false
+
+jobs:
+  scan-and-publish:
+    name: Quét YouTube & Biên tập AI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run AI Video Radar pipeline
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CANDIDATES: ${{ github.event.inputs.max_candidates }}
+          SKIP_SEEN: ${{ github.event.inputs.skip_seen }}
+        run: |
+          ARGS=""
+          if [ -n "$MAX_CANDIDATES" ]; then
+            ARGS="$ARGS --max-candidates $MAX_CANDIDATES"
+          fi
+          if [ "$SKIP_SEEN" = "true" ]; then
+            ARGS="$ARGS --skip-seen"
+          fi
+          python scripts/main.py $ARGS
+
+      - name: Commit and push updated data
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -z "$(git status --porcelain data/)" ]; then
+            echo "Không có thay đổi trong thư mục data/. Bỏ qua bước commit."
+            exit 0
+          fi
+
+          git add data/
+          TIMESTAMP=$(TZ="Asia/Ho_Chi_Minh" date "+%Y-%m-%d %H:%M ICT")
+          git commit -m "chore(data): update AI Video Radar feed ($TIMESTAMP)"
+          git push

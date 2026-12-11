@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="vi" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI Video Radar - Săn video tip, mẹo, workflow thực chiến trên YouTube cho Claude, Antigravity, ChatGPT, Codex và Cowork." />
+  <title>AI Video Radar — Săn Mẹo YouTube: Claude, Antigravity, ChatGPT, Codex, Cowork</title>
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem('yt_radar_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 overflow-x-hidden">
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 via-red-600 to-orange-500 flex items-center justify-center shadow-sm shadow-rose-500/25">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">AI Video Radar</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60">
+              YouTube AI Tips
+            </span>
+          </div>
+          <p id="lastUpdatedHeader" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+            Đang tải dữ liệu...
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="refreshBtn"
+          type="button"
+          title="Tải lại dữ liệu"
+          aria-label="Tải lại dữ liệu"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+
+        <button
+          id="themeToggle"
+          type="button"
+          title="Chuyển giao diện Sáng / Tối"
+          aria-label="Chuyển giao diện Sáng / Tối"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 View Tabs -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5">
+      <nav aria-label="Chế độ xem" class="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+        <button
+          type="button"
+          data-tab="latest"
+          class="tab-btn flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-2 rounded-lg text-[11px] sm:text-sm font-semibold transition-all min-w-0"
+        >
+          <svg class="hidden sm:block w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+          </svg>
+          <span class="truncate">Mới hôm nay</span>
+          <span id="countLatest" class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="archive"
+          class="tab-btn flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-2 rounded-lg text-[11px] sm:text-sm font-semibold transition-all min-w-0"
+        >
+          <svg class="hidden sm:block w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+          <span class="truncate">Kho video đã lọc</span>
+          <span id="countArchive" class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="saved"
+          class="tab-btn flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-2 rounded-lg text-[11px] sm:text-sm font-semibold transition-all min-w-0"
+        >
+          <svg class="hidden sm:block w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="truncate">Xem sau</span>
+          <span id="countSaved" class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+    <!-- Fallback Notice Banner -->
+    <div id="fallbackBanner" class="hidden rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50/90 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs sm:text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+      <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <p class="min-w-0 break-words">
+        Dữ liệu hiện tại đang chạy ở <strong>chế độ lọc thô (chưa qua Gemini AI)</strong>. Hãy đảm bảo đã thêm <code class="px-1 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 font-mono text-[11px]">GEMINI_API_KEY</code> vào GitHub Secrets và chạy workflow để bật lọc rác + tóm tắt 3 mẹo tiếng Việt.
+      </p>
+    </div>
+
+    <!-- Search & Filters -->
+    <section aria-label="Bộ lọc và tìm kiếm" class="space-y-3">
+      <div class="flex flex-col lg:flex-row gap-2.5">
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Tìm video theo tiêu đề, mẹo, kênh, tag... (nhấn /)"
+            autocomplete="off"
+            class="w-full pl-10 pr-9 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-shadow"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            aria-label="Xóa từ khóa"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 sm:flex gap-2 shrink-0">
+          <select id="langSelect" aria-label="Lọc ngôn ngữ" class="px-2.5 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+            <option value="all">Anh + Việt</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="en">Tiếng Anh</option>
+          </select>
+
+          <select id="durationSelect" aria-label="Lọc thời lượng" class="px-2.5 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+            <option value="all">Mọi thời lượng</option>
+            <option value="short">Shorts (&le; 1p)</option>
+            <option value="medium">Ngắn (1–10p)</option>
+            <option value="long">Chuyên sâu (&gt; 10p)</option>
+          </select>
+
+          <select id="sortSelect" aria-label="Sắp xếp" class="px-2.5 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+            <option value="score">Điểm AI cao nhất</option>
+            <option value="newest">Mới nhất</option>
+            <option value="views">Lượt xem cao nhất</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 5 Tool Keyword Pills -->
+      <div id="toolBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </section>
+
+    <!-- Status Summary Row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <div class="flex items-center gap-2 min-w-0">
+        <span>Hiển thị <strong id="resultCount" class="text-slate-900 dark:text-slate-100">0</strong> video</span>
+        <span id="activeFilterSummary" class="hidden sm:inline truncate text-slate-400 dark:text-slate-500"></span>
+      </div>
+      <button id="resetFiltersBtn" type="button" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">
+        Xóa bộ lọc
+      </button>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="loadingState" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div class="h-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+      <div class="h-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+      <div class="h-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse hidden md:block"></div>
+    </div>
+
+    <!-- Video Cards Grid -->
+    <section id="cardsGrid" aria-label="Danh sách video" class="hidden grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 p-8 sm:p-12 text-center">
+      <h2 id="emptyTitle" class="text-base font-semibold text-slate-900 dark:text-slate-100">Không tìm thấy video phù hợp</h2>
+      <p id="emptyDesc" class="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc hiện tại.
+      </p>
+      <button id="emptyActionBtn" type="button" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 text-white hover:bg-rose-700 transition-colors">
+        Đặt lại bộ lọc
+      </button>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-3 sm:px-6 py-8 mt-6 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-xs text-slate-500 dark:text-slate-400">
+    <p>AI Video Radar — Quét tự động YouTube (#claude #antigravity #chatgpt #codex #cowork) bằng GitHub Actions, Gemini AI &amp; GitHub Pages.</p>
+  </footer>
+
+  <!-- Quick Watch Video Embed Modal -->
+  <div id="videoModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="w-full max-w-4xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modalTitle" class="text-sm sm:text-base font-bold truncate">Xem nhanh video</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="modalYoutubeLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700">
+            Mở YouTube ↗
+          </a>
+          <button id="closeModalBtn" type="button" aria-label="Đóng" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="relative w-full bg-black" style="padding-top: 56.25%;">
+        <iframe id="modalIframe" class="absolute inset-0 w-full h-full" src="" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg"></div>
+
+  <!-- Local data mirror for direct file:// opening without CORS -->
+  <script src="data/bundle.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const TOOL_GROUPS = ['Tất cả', 'Claude', 'Antigravity', 'ChatGPT', 'Codex', 'Cowork'];
+      const BOOKMARKS_KEY = 'yt_radar_bookmarks_v1';
+
+      const state = {
+        activeTab: 'latest',
+        tool: 'Tất cả',
+        lang: 'all',
+        duration: 'all',
+        sort: 'score',
+        query: '',
+        latestData: { updated_at: null, is_curated: true, items: [] },
+        archiveData: { updated_at: null, items: [] },
+        bookmarks: loadBookmarks(),
+      };
+
+      const els = {
+        lastUpdatedHeader: document.getElementById('lastUpdatedHeader'),
+        fallbackBanner: document.getElementById('fallbackBanner'),
+        countLatest: document.getElementById('countLatest'),
+        countArchive: document.getElementById('countArchive'),
+        countSaved: document.getElementById('countSaved'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        langSelect: document.getElementById('langSelect'),
+        durationSelect: document.getElementById('durationSelect'),
+        sortSelect: document.getElementById('sortSelect'),
+        toolBar: document.getElementById('toolBar'),
+        resultCount: document.getElementById('resultCount'),
+        activeFilterSummary: document.getElementById('activeFilterSummary'),
+        resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+        loadingState: document.getElementById('loadingState'),
+        cardsGrid: document.getElementById('cardsGrid'),
+        emptyState: document.getElementById('emptyState'),
+        emptyTitle: document.getElementById('emptyTitle'),
+        emptyDesc: document.getElementById('emptyDesc'),
+        emptyActionBtn: document.getElementById('emptyActionBtn'),
+        themeToggle: document.getElementById('themeToggle'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        toast: document.getElementById('toast'),
+        tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
+        videoModal: document.getElementById('videoModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalIframe: document.getElementById('modalIframe'),
+        modalYoutubeLink: document.getElementById('modalYoutubeLink'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+      };
+
+      function loadBookmarks() {
+        try {
+          const raw = localStorage.getItem(BOOKMARKS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveBookmarks() {
+        try {
+          localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(state.bookmarks));
+        } catch {
+          showToast('Không thể lưu vào LocalStorage.');
+        }
+      }
+
+      function isBookmarked(id) {
+        return state.bookmarks.some((b) => b.id === id);
+      }
+
+      function toggleBookmark(item) {
+        const idx = state.bookmarks.findIndex((b) => b.id === item.id);
+        if (idx >= 0) {
+          state.bookmarks.splice(idx, 1);
+          showToast('Đã bỏ khỏi danh sách Xem sau');
+        } else {
+          state.bookmarks.unshift({ ...item, saved_at: new Date().toISOString() });
+          showToast('Đã lưu vào mục Xem sau');
+        }
+        saveBookmarks();
+        updateTabCounts();
+        render();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2100);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeUrl(url) {
+        try {
+          const u = new URL(url);
+          if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+        } catch {
+          // ignore
+        }
+        return '#';
+      }
+
+      function formatNumber(n) {
+        const num = Number(n) || 0;
+        if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return String(num);
+      }
+
+      function formatRelativeTime(isoStr) {
+        if (!isoStr) return '';
+        const date = new Date(isoStr);
+        if (Number.isNaN(date.getTime())) return '';
+        const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+        if (diffSec < 60) return 'vừa xong';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin} phút trước`;
+        const diffHour = Math.floor(diffMin / 60);
+        if (diffHour < 24) return `${diffHour} giờ trước`;
+        const diffDay = Math.floor(diffHour / 24);
+        if (diffDay < 30) return `${diffDay} ngày trước`;
+        return date.toLocaleDateString('vi-VN');
+      }
+
+      function formatUpdatedHeader(isoStr) {
+        if (!isoStr) return 'Chưa có dữ liệu cập nhật';
+        const date = new Date(isoStr);
+        if (Number.isNaN(date.getTime())) return 'Chưa có dữ liệu cập nhật';
+        const formatted = date.toLocaleString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        });
+        return `Cập nhật: ${formatted} (${formatRelativeTime(isoStr)})`;
+      }
+
+      function getToolStyle(tool) {
+        switch (tool) {
+          case 'Claude':
+            return 'bg-orange-50 text-orange-700 border-orange-200/80 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/70';
+          case 'Antigravity':
+            return 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70';
+          case 'ChatGPT':
+            return 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70';
+          case 'Codex':
+            return 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70';
+          case 'Cowork':
+            return 'bg-purple-50 text-purple-700 border-purple-200/80 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800/70';
+          default:
+            return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+        }
+      }
+
+      function getScoreBadgeStyle(score) {
+        const s = Number(score) || 0;
+        if (s >= 9) return 'bg-emerald-600 text-white';
+        if (s >= 8) return 'bg-blue-600 text-white';
+        return 'bg-slate-800 text-white';
+      }
+
+      function normalizePayload(raw) {
+        if (Array.isArray(raw)) return { updated_at: null, is_curated: true, items: raw };
+        if (raw && typeof raw === 'object') {
+          return {
+            updated_at: raw.updated_at || null,
+            is_curated: raw.is_curated !== false,
+            items: Array.isArray(raw.items) ? raw.items : [],
+          };
+        }
+        return { updated_at: null, is_curated: true, items: [] };
+      }
+
+      async function fetchJsonSafe(path) {
+        try {
+          const resp = await fetch(`${path}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!resp.ok) return null;
+          return await resp.json();
+        } catch {
+          return null;
+        }
+      }
+
+      async function loadAllData() {
+        els.loadingState.classList.remove('hidden');
+        els.cardsGrid.classList.add('hidden');
+        els.emptyState.classList.add('hidden');
+
+        let latestRaw = null;
+        let archiveRaw = null;
+
+        if (window.location.protocol !== 'file:') {
+          [latestRaw, archiveRaw] = await Promise.all([
+            fetchJsonSafe('data/latest.json'),
+            fetchJsonSafe('data/archive.json'),
+          ]);
+        }
+
+        const embedded = window.__YT_RADAR_DATA__;
+        if (!latestRaw && embedded && embedded.latest) latestRaw = embedded.latest;
+        if (!archiveRaw && embedded && embedded.archive) archiveRaw = embedded.archive;
+
+        state.latestData = normalizePayload(latestRaw);
+        state.archiveData = normalizePayload(archiveRaw);
+
+        const updatedAt = state.latestData.updated_at || state.archiveData.updated_at;
+        els.lastUpdatedHeader.textContent = formatUpdatedHeader(updatedAt);
+
+        const hasUncurated =
+          state.latestData.is_curated === false ||
+          state.latestData.items.some((i) => i.is_curated === false);
+        els.fallbackBanner.classList.toggle('hidden', !hasUncurated || state.latestData.items.length === 0);
+
+        updateTabCounts();
+        els.loadingState.classList.add('hidden');
+        render();
+      }
+
+      function getCurrentBaseItems() {
+        if (state.activeTab === 'latest') return state.latestData.items;
+        if (state.activeTab === 'archive') return state.archiveData.items;
+        return state.bookmarks;
+      }
+
+      function getFilteredItems() {
+        const base = getCurrentBaseItems();
+        const q = state.query.trim().toLowerCase();
+
+        const filtered = base.filter((item) => {
+          if (state.tool !== 'Tất cả' && item.tool_group !== state.tool) return false;
+          if (state.lang !== 'all' && item.language !== state.lang) return false;
+
+          const dur = Number(item.duration_sec) || 0;
+          if (state.duration === 'short' && !(item.is_short || (dur > 0 && dur <= 65))) return false;
+          if (state.duration === 'medium' && !(dur > 65 && dur <= 600)) return false;
+          if (state.duration === 'long' && !(dur > 600)) return false;
+
+          if (q) {
+            const hay = [
+              item.title,
+              item.channel,
+              item.summary_vi,
+              item.apply_now_vi,
+              item.tool_group,
+              item.format,
+              ...(Array.isArray(item.key_tips_vi) ? item.key_tips_vi : []),
+              ...(Array.isArray(item.tags) ? item.tags : []),
+            ]
+              .join(' ')
+              .toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sort === 'newest') {
+            return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
+          }
+          if (state.sort === 'views') {
+            return (Number(b.views) || 0) - (Number(a.views) || 0);
+          }
+          const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return (Number(b.views) || 0) - (Number(a.views) || 0);
+        });
+
+        return filtered;
+      }
+
+      function updateTabCounts() {
+        els.countLatest.textContent = String(state.latestData.items.length);
+        els.countArchive.textContent = String(state.archiveData.items.length);
+        els.countSaved.textContent = String(state.bookmarks.length);
+      }
+
+      function renderTabs() {
+        els.tabButtons.forEach((btn) => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('dark:bg-slate-800', active);
+          btn.classList.toggle('text-rose-600', active);
+          btn.classList.toggle('dark:text-rose-300', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('dark:text-slate-400', !active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+      }
+
+      function renderToolBar() {
+        const base = getCurrentBaseItems();
+        const counts = { 'Tất cả': base.length };
+        for (const item of base) {
+          counts[item.tool_group] = (counts[item.tool_group] || 0) + 1;
+        }
+
+        els.toolBar.innerHTML = TOOL_GROUPS.map((tool) => {
+          const active = state.tool === tool;
+          const cnt = counts[tool] || 0;
+          const activeCls =
+            'bg-slate-900 text-white border-slate-900 dark:bg-rose-600 dark:border-rose-500 dark:text-white shadow-sm';
+          const idleCls =
+            'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+          return `
+            <button
+              type="button"
+              data-tool="${escapeHtml(tool)}"
+              class="tool-pill shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors ${active ? activeCls : idleCls}"
+            >
+              <span>${tool === 'Tất cả' ? 'Tất cả' : '#' + escapeHtml(tool.toLowerCase())}</span>
+              <span class="text-[11px] opacity-75">(${cnt})</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function buildCardHtml(item) {
+        const saved = isBookmarked(item.id);
+        const href = safeUrl(item.url);
+        const thumb = safeUrl(item.thumbnail || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`);
+        const tips = Array.isArray(item.key_tips_vi) ? item.key_tips_vi.slice(0, 3) : [];
+        const tags = Array.isArray(item.tags) ? item.tags.slice(0, 3) : [];
+        const views = Number(item.views) || 0;
+        const relTime = formatRelativeTime(item.published_at || item.fetched_at);
+
+        return `
+          <article class="group flex flex-col justify-between min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-md hover:border-rose-300/80 dark:hover:border-rose-700/80 transition-all">
+            <div class="min-w-0">
+              <!-- 16:9 Thumbnail -->
+              <div class="relative w-full bg-slate-200 dark:bg-slate-800 overflow-hidden cursor-pointer" style="padding-top: 56.25%;" data-action="watch" data-id="${escapeHtml(item.id)}">
+                <img
+                  src="${escapeHtml(thumb)}"
+                  alt="${escapeHtml(item.title)}"
+                  loading="lazy"
+                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"></div>
+
+                <!-- Score badge top-left -->
+                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg text-xs font-bold shadow ${getScoreBadgeStyle(item.score)}">
+                  ${escapeHtml(item.score)}/10
+                </span>
+
+                <!-- Lang & Shorts top-right -->
+                <div class="absolute top-2.5 right-2.5 flex items-center gap-1">
+                  ${item.is_short ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white uppercase">Shorts</span>` : ''}
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-black/70 text-white uppercase">
+                    ${item.language === 'vi' ? 'VI' : 'EN'}
+                  </span>
+                </div>
+
+                <!-- Center Play icon -->
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <div class="w-11 h-11 rounded-full bg-rose-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                    <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  </div>
+                </div>
+
+                <!-- Bottom overlay: Channel + Duration -->
+                <div class="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[11px] text-white/95">
+                  <span class="truncate font-medium drop-shadow">${escapeHtml(item.channel)}</span>
+                  ${item.duration_text ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-black/75 font-mono text-[11px]">${escapeHtml(item.duration_text)}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="p-4 space-y-3 min-w-0">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getToolStyle(item.tool_group)}">
+                      #${escapeHtml((item.tool_group || 'Claude').toLowerCase())}
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      ${escapeHtml(item.format || 'Workflow thực chiến')}
+                    </span>
+                  </div>
+                  ${views > 0 ? `<span class="text-[11px] text-slate-500 dark:text-slate-400">${formatNumber(views)} lượt xem</span>` : ''}
+                </div>
+
+                <h2 class="text-[15px] font-bold leading-snug text-slate-900 dark:text-slate-50 min-w-0">
+                  <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="clamp-2 break-words hover:text-rose-600 dark:hover:text-rose-400 transition-colors">
+                    ${escapeHtml(item.title)}
+                  </a>
+                </h2>
+
+                <p class="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300 clamp-3 break-words">
+                  ${escapeHtml(item.summary_vi)}
+                </p>
+
+                <!-- 3 Key Tips -->
+                ${tips.length > 0 ? `
+                  <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1.5">
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                      Mẹo cốt lõi rút ra
+                    </div>
+                    <ul class="space-y-1 text-xs text-slate-700 dark:text-slate-200 list-disc pl-4">
+                      ${tips.map((t) => `<li class="break-words">${escapeHtml(t)}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                  ${tags.map((t) => `
+                    <button type="button" data-tag="${escapeHtml(t)}" class="tag-chip max-w-[130px] truncate px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950 dark:hover:text-rose-300 transition-colors">#${escapeHtml(t)}</button>
+                  `).join('')}
+                </div>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500 shrink-0">${escapeHtml(relTime)}</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="copy" data-url="${escapeHtml(href)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <span>Chép</span>
+                  </button>
+                  <button type="button" data-action="bookmark" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${saved ? 'border-rose-500/50 bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                    <span>${saved ? 'Đã lưu' : 'Xem sau'}</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="watch" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-colors">
+                    <span>Xem nhanh</span>
+                  </button>
+                  <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-slate-700 text-white hover:bg-slate-800 transition-colors">
+                    <span>YT ↗</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function openVideoModal(item) {
+        els.modalTitle.textContent = item.title || 'Xem nhanh video';
+        els.modalYoutubeLink.href = safeUrl(item.url);
+        els.modalIframe.src = `https://www.youtube.com/embed/${encodeURIComponent(item.id)}?autoplay=1`;
+        els.videoModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeVideoModal() {
+        els.videoModal.classList.add('hidden');
+        els.modalIframe.src = '';
+        document.body.style.overflow = '';
+      }
+
+      function render() {
+        renderTabs();
+        renderToolBar();
+
+        const items = getFilteredItems();
+        els.resultCount.textContent = String(items.length);
+
+        const hasActiveFilters =
+          state.tool !== 'Tất cả' ||
+          state.lang !== 'all' ||
+          state.duration !== 'all' ||
+          state.query.trim() !== '';
+
+        els.resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters);
+        els.clearSearchBtn.classList.toggle('hidden', state.query.trim() === '');
+
+        if (items.length === 0) {
+          els.cardsGrid.classList.add('hidden');
+          els.cardsGrid.classList.remove('grid');
+          els.emptyState.classList.remove('hidden');
+          if (state.activeTab === 'saved' && state.bookmarks.length === 0) {
+            els.emptyTitle.textContent = 'Chưa có video nào trong danh sách Xem sau';
+            els.emptyDesc.textContent = 'Nhấn nút "Xem sau" trên bất kỳ thẻ video nào để lưu lại trong trình duyệt.';
+            els.emptyActionBtn.textContent = 'Khám phá Mới hôm nay';
+            els.emptyActionBtn.dataset.mode = 'go-latest';
+          } else {
+            els.emptyTitle.textContent = 'Không tìm thấy video phù hợp';
+            els.emptyDesc.textContent = 'Thử từ khóa khác hoặc đặt lại bộ lọc.';
+            els.emptyActionBtn.textContent = 'Đặt lại bộ lọc';
+            els.emptyActionBtn.dataset.mode = 'reset';
+          }
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+        els.cardsGrid.classList.remove('hidden');
+        els.cardsGrid.classList.add('grid');
+        els.cardsGrid.innerHTML = items.map(buildCardHtml).join('');
+      }
+
+      function resetFilters() {
+        state.tool = 'Tất cả';
+        state.lang = 'all';
+        state.duration = 'all';
+        state.query = '';
+        els.searchInput.value = '';
+        els.langSelect.value = 'all';
+        els.durationSelect.value = 'all';
+        render();
+      }
+
+      function findItemById(id) {
+        return [...state.latestData.items, ...state.archiveData.items, ...state.bookmarks].find((x) => x.id === id);
+      }
+
+      els.tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      els.toolBar.addEventListener('click', (e) => {
+        const pill = e.target.closest('.tool-pill');
+        if (!pill) return;
+        state.tool = pill.dataset.tool;
+        render();
+      });
+
+      els.langSelect.addEventListener('change', (e) => { state.lang = e.target.value; render(); });
+      els.durationSelect.addEventListener('change', (e) => { state.duration = e.target.value; render(); });
+      els.sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+      els.searchInput.addEventListener('input', (e) => { state.query = e.target.value; render(); });
+      els.clearSearchBtn.addEventListener('click', () => { state.query = ''; els.searchInput.value = ''; render(); });
+      els.resetFiltersBtn.addEventListener('click', resetFilters);
+      els.emptyActionBtn.addEventListener('click', () => {
+        if (els.emptyActionBtn.dataset.mode === 'go-latest') state.activeTab = 'latest';
+        resetFilters();
+      });
+
+      els.cardsGrid.addEventListener('click', async (e) => {
+        const tagBtn = e.target.closest('.tag-chip');
+        if (tagBtn) {
+          state.query = tagBtn.dataset.tag;
+          els.searchInput.value = state.query;
+          render();
+          return;
+        }
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl) return;
+
+        const action = actionEl.dataset.action;
+        if (action === 'copy') {
+          const url = actionEl.dataset.url;
+          try {
+            await navigator.clipboard.writeText(url);
+            showToast('Đã sao chép link YouTube!');
+          } catch {
+            showToast('Không thể sao chép tự động.');
+          }
+        } else if (action === 'bookmark') {
+          const item = findItemById(actionEl.dataset.id);
+          if (item) toggleBookmark(item);
+        } else if (action === 'watch') {
+          const item = findItemById(actionEl.dataset.id);
+          if (item) openVideoModal(item);
+        }
+      });
+
+      els.closeModalBtn.addEventListener('click', closeVideoModal);
+      els.videoModal.addEventListener('click', (e) => {
+        if (e.target === els.videoModal) closeVideoModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.videoModal.classList.contains('hidden')) closeVideoModal();
+        if (e.key === '/' && document.activeElement !== els.searchInput && !e.ctrlKey && !e.metaKey) {
+          const tag = (document.activeElement && document.activeElement.tagName) || '';
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+            e.preventDefault();
+            els.searchInput.focus();
+          }
+        }
+      });
+
+      els.themeToggle.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('yt_radar_theme', isDark ? 'dark' : 'light');
+      });
+
+      els.refreshBtn.addEventListener('click', () => {
+        loadAllData();
+        showToast('Đang tải lại dữ liệu...');
+      });
+
+      loadAllData();
+    })();
+  </script>
+</body>
+</html>
