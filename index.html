@@ -188,9 +188,9 @@
 
         <div class="grid grid-cols-3 sm:flex gap-2 shrink-0">
           <select id="langSelect" aria-label="Lọc ngôn ngữ" class="px-2.5 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
-            <option value="all">Anh + Việt</option>
-            <option value="vi">Tiếng Việt</option>
-            <option value="en">Tiếng Anh</option>
+            <option value="all">Ưu tiên Tiếng Việt</option>
+            <option value="vi">Tiếng Việt (Xem ngay)</option>
+            <option value="en">Quốc tế (Nguồn NotebookLM)</option>
           </select>
 
           <select id="durationSelect" aria-label="Lọc thời lượng" class="px-2.5 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
@@ -201,7 +201,7 @@
           </select>
 
           <select id="sortSelect" aria-label="Sắp xếp" class="px-2.5 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
-            <option value="score">Điểm AI cao nhất</option>
+            <option value="score">Ưu tiên VN &amp; Điểm AI</option>
             <option value="newest">Mới nhất</option>
             <option value="views">Lượt xem cao nhất</option>
           </select>
@@ -272,8 +272,32 @@
     </div>
   </div>
 
+  <!-- Floating NotebookLM Source Queue Bar -->
+  <div id="nlmBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl rounded-2xl border border-indigo-500/40 bg-slate-900/95 dark:bg-slate-900/95 text-white px-3.5 py-2.5 shadow-2xl backdrop-blur-md">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-xs font-bold" id="nlmCount">0</span>
+        <span>link nguồn NotebookLM</span>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="nlmCopyLinksBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 transition-colors">
+          Chép link nguồn
+        </button>
+        <button id="nlmCopyPromptBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors">
+          Chép Prompt VN
+        </button>
+        <a href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition-colors">
+          Mở NotebookLM ↗
+        </a>
+        <button id="nlmClearBtn" type="button" title="Xóa danh sách nguồn" class="px-2 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800">
+          Xóa
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
-  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg"></div>
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg"></div>
 
   <!-- Local data mirror for direct file:// opening without CORS -->
   <script src="data/bundle.js"></script>
@@ -283,6 +307,9 @@
 
       const TOOL_GROUPS = ['Tất cả', 'Claude', 'Antigravity', 'ChatGPT', 'Codex', 'Cowork'];
       const BOOKMARKS_KEY = 'yt_radar_bookmarks_v1';
+      const NLM_QUEUE_KEY = 'yt_radar_nlm_queue_v1';
+      const NLM_VN_PROMPT =
+        'Hãy phân tích các video YouTube nguồn này và tổng hợp thành tài liệu hướng dẫn thực chiến bằng tiếng Việt gồm: (1) Tóm tắt cốt lõi vấn đề giải quyết, (2) Danh sách từng bước thao tác & mẹo quan trọng nhất, (3) Prompt mẫu / cấu hình có thể áp dụng ngay, (4) Các lưu ý để tránh lỗi thường gặp.';
 
       const state = {
         activeTab: 'latest',
@@ -293,7 +320,8 @@
         query: '',
         latestData: { updated_at: null, is_curated: true, items: [] },
         archiveData: { updated_at: null, items: [] },
-        bookmarks: loadBookmarks(),
+        bookmarks: loadJsonStorage(BOOKMARKS_KEY),
+        nlmQueue: loadJsonStorage(NLM_QUEUE_KEY),
       };
 
       const els = {
@@ -326,11 +354,16 @@
         modalIframe: document.getElementById('modalIframe'),
         modalYoutubeLink: document.getElementById('modalYoutubeLink'),
         closeModalBtn: document.getElementById('closeModalBtn'),
+        nlmBar: document.getElementById('nlmBar'),
+        nlmCount: document.getElementById('nlmCount'),
+        nlmCopyLinksBtn: document.getElementById('nlmCopyLinksBtn'),
+        nlmCopyPromptBtn: document.getElementById('nlmCopyPromptBtn'),
+        nlmClearBtn: document.getElementById('nlmClearBtn'),
       };
 
-      function loadBookmarks() {
+      function loadJsonStorage(key) {
         try {
-          const raw = localStorage.getItem(BOOKMARKS_KEY);
+          const raw = localStorage.getItem(key);
           const parsed = raw ? JSON.parse(raw) : [];
           return Array.isArray(parsed) ? parsed : [];
         } catch {
@@ -338,12 +371,40 @@
         }
       }
 
-      function saveBookmarks() {
+      function saveJsonStorage(key, arr) {
         try {
-          localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(state.bookmarks));
+          localStorage.setItem(key, JSON.stringify(arr));
         } catch {
           showToast('Không thể lưu vào LocalStorage.');
         }
+      }
+
+      function isInNlmQueue(id) {
+        return state.nlmQueue.some((x) => x.id === id);
+      }
+
+      function toggleNlmQueue(item) {
+        const idx = state.nlmQueue.findIndex((x) => x.id === item.id);
+        if (idx >= 0) {
+          state.nlmQueue.splice(idx, 1);
+          showToast('Đã bỏ khỏi giỏ nguồn NotebookLM');
+        } else {
+          state.nlmQueue.push({ id: item.id, title: item.title, url: item.url });
+          showToast('Đã thêm link vào giỏ nguồn NotebookLM');
+        }
+        saveJsonStorage(NLM_QUEUE_KEY, state.nlmQueue);
+        renderNlmBar();
+        render();
+      }
+
+      function renderNlmBar() {
+        const count = state.nlmQueue.length;
+        els.nlmCount.textContent = String(count);
+        els.nlmBar.classList.toggle('hidden', count === 0);
+      }
+
+      function saveBookmarks() {
+        saveJsonStorage(BOOKMARKS_KEY, state.bookmarks);
       }
 
       function isBookmarked(id) {
@@ -556,6 +617,9 @@
           if (state.sort === 'views') {
             return (Number(b.views) || 0) - (Number(a.views) || 0);
           }
+          // Mặc định: ưu tiên video Tiếng Việt lên đầu, sau đó điểm AI & lượt xem
+          const viDiff = (b.language === 'vi' ? 1 : 0) - (a.language === 'vi' ? 1 : 0);
+          if (viDiff !== 0) return viDiff;
           const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
           if (scoreDiff !== 0) return scoreDiff;
           return (Number(b.views) || 0) - (Number(a.views) || 0);
@@ -613,6 +677,8 @@
 
       function buildCardHtml(item) {
         const saved = isBookmarked(item.id);
+        const inNlm = isInNlmQueue(item.id);
+        const isForeign = item.language !== 'vi';
         const href = safeUrl(item.url);
         const thumb = safeUrl(item.thumbnail || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`);
         const tips = Array.isArray(item.key_tips_vi) ? item.key_tips_vi.slice(0, 3) : [];
@@ -621,7 +687,7 @@
         const relTime = formatRelativeTime(item.published_at || item.fetched_at);
 
         return `
-          <article class="group flex flex-col justify-between min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-md hover:border-rose-300/80 dark:hover:border-rose-700/80 transition-all">
+          <article class="group flex flex-col justify-between min-w-0 rounded-2xl bg-white dark:bg-slate-900 border ${isForeign ? 'border-indigo-200/80 dark:border-indigo-900/70' : 'border-slate-200/85 dark:border-slate-800'} overflow-hidden shadow-xs hover:shadow-md hover:border-rose-300/80 dark:hover:border-rose-700/80 transition-all">
             <div class="min-w-0">
               <!-- 16:9 Thumbnail -->
               <div class="relative w-full bg-slate-200 dark:bg-slate-800 overflow-hidden cursor-pointer" style="padding-top: 56.25%;" data-action="watch" data-id="${escapeHtml(item.id)}">
@@ -638,12 +704,13 @@
                   ${escapeHtml(item.score)}/10
                 </span>
 
-                <!-- Lang & Shorts top-right -->
+                <!-- Lang / NotebookLM & Shorts top-right -->
                 <div class="absolute top-2.5 right-2.5 flex items-center gap-1">
                   ${item.is_short ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white uppercase">Shorts</span>` : ''}
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-black/70 text-white uppercase">
-                    ${item.language === 'vi' ? 'VI' : 'EN'}
-                  </span>
+                  ${isForeign
+                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-600/95 text-white shadow">Nguồn NotebookLM</span>`
+                    : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-600/95 text-white shadow">Tiếng Việt</span>`
+                  }
                 </div>
 
                 <!-- Center Play icon -->
@@ -720,9 +787,15 @@
                 </div>
 
                 <div class="flex items-center gap-1.5">
-                  <button type="button" data-action="watch" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-colors">
-                    <span>Xem nhanh</span>
-                  </button>
+                  ${isForeign ? `
+                    <button type="button" data-action="nlm" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${inNlm ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800 hover:bg-indigo-100'}">
+                      <span>${inNlm ? '✓ Đã chọn NLM' : '+ Nguồn NLM'}</span>
+                    </button>
+                  ` : `
+                    <button type="button" data-action="watch" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-colors">
+                      <span>Xem nhanh</span>
+                    </button>
+                  `}
                   <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-slate-700 text-white hover:bg-slate-800 transition-colors">
                     <span>YT ↗</span>
                   </a>
@@ -853,7 +926,37 @@
         } else if (action === 'watch') {
           const item = findItemById(actionEl.dataset.id);
           if (item) openVideoModal(item);
+        } else if (action === 'nlm') {
+          const item = findItemById(actionEl.dataset.id);
+          if (item) toggleNlmQueue(item);
         }
+      });
+
+      els.nlmCopyLinksBtn.addEventListener('click', async () => {
+        const text = state.nlmQueue.map((x) => x.url).join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`Đã chép ${state.nlmQueue.length} link YouTube để dán vào NotebookLM!`);
+        } catch {
+          showToast('Không thể sao chép tự động.');
+        }
+      });
+
+      els.nlmCopyPromptBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(NLM_VN_PROMPT);
+          showToast('Đã chép Prompt phân tích tiếng Việt cho NotebookLM!');
+        } catch {
+          showToast('Không thể sao chép tự động.');
+        }
+      });
+
+      els.nlmClearBtn.addEventListener('click', () => {
+        state.nlmQueue = [];
+        saveJsonStorage(NLM_QUEUE_KEY, state.nlmQueue);
+        renderNlmBar();
+        render();
+        showToast('Đã xóa danh sách nguồn NotebookLM');
       });
 
       els.closeModalBtn.addEventListener('click', closeVideoModal);
@@ -877,10 +980,12 @@
       });
 
       els.refreshBtn.addEventListener('click', () => {
-        loadAllData();
+        renderNlmBar();
+      loadAllData();
         showToast('Đang tải lại dữ liệu...');
       });
 
+      renderNlmBar();
       loadAllData();
     })();
   </script>

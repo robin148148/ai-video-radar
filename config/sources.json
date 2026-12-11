@@ -1,48 +1,73 @@
 {
   "youtube_api": {
     "enabled": true,
-    "hours_back": 72,
-    "max_results_per_query": 10,
+    "hours_back": 120,
+    "max_results_per_query": 12,
     "min_duration_sec": 30,
     "max_duration_sec": 3600,
-    "min_views": 100,
+    "min_views": 50,
+    "foreign_min_views": 1000,
     "queries": [
       {
         "tool_group": "Claude",
-        "q": "\"claude\" (tips OR tricks OR workflow OR tutorial OR skills OR \"claude code\")",
-        "lang_hint": "en"
+        "q": "(\"claude\" OR \"claude code\" OR \"claude ai\") (\"hướng dẫn\" OR \"mẹo\" OR \"thủ thuật\" OR \"cách dùng\" OR \"workflow\")",
+        "lang_hint": "vi",
+        "relevance_language": "vi",
+        "region_code": "VN",
+        "max_results": 12
       },
       {
         "tool_group": "Antigravity",
-        "q": "(\"google antigravity\" OR \"antigravity ide\" OR \"antigravity ai\" OR \"antigravity agent\")",
-        "lang_hint": "en"
+        "q": "(\"antigravity\" OR \"google antigravity\") (\"hướng dẫn\" OR \"mẹo\" OR \"cách dùng\" OR \"tự động\" OR \"ai\" OR \"code\")",
+        "lang_hint": "vi",
+        "relevance_language": "vi",
+        "region_code": "VN",
+        "max_results": 12
       },
       {
         "tool_group": "ChatGPT",
-        "q": "\"chatgpt\" (tips OR tricks OR workflow OR prompt OR tutorial OR agents)",
-        "lang_hint": "en"
+        "q": "\"chatgpt\" (\"mẹo\" OR \"thủ thuật\" OR \"hướng dẫn\" OR \"prompt\" OR \"tự động hóa\" OR \"cách dùng\")",
+        "lang_hint": "vi",
+        "relevance_language": "vi",
+        "region_code": "VN",
+        "max_results": 12
       },
       {
         "tool_group": "Codex",
-        "q": "(\"openai codex\" OR \"codex cli\" OR \"codex agent\" OR \"chatgpt codex\")",
-        "lang_hint": "en"
+        "q": "(\"codex\" OR \"openai codex\" OR \"codex cli\") (\"hướng dẫn\" OR \"mẹo\" OR \"lập trình\" OR \"ai\" OR \"code\")",
+        "lang_hint": "vi",
+        "relevance_language": "vi",
+        "region_code": "VN",
+        "max_results": 10
       },
       {
         "tool_group": "Cowork",
-        "q": "(\"claude cowork\" OR \"anthropic cowork\" OR \"ai cowork\" OR \"cowork agent\")",
-        "lang_hint": "en"
+        "q": "(\"cowork\" OR \"claude cowork\") (\"hướng dẫn\" OR \"mẹo\" OR \"ai\" OR \"tự động\" OR \"công việc\")",
+        "lang_hint": "vi",
+        "relevance_language": "vi",
+        "region_code": "VN",
+        "max_results": 10
       },
       {
         "tool_group": "Claude",
-        "q": "(\"claude ai\" OR \"claude code\" OR \"antigravity\") (\"hướng dẫn\" OR \"mẹo\" OR \"thủ thuật\")",
-        "lang_hint": "vi",
-        "relevance_language": "vi"
+        "q": "(\"claude code\" OR \"claude cowork\" OR \"claude skills\") (tips OR workflow OR tutorial)",
+        "lang_hint": "en",
+        "relevance_language": "en",
+        "max_results": 8
       },
       {
-        "tool_group": "ChatGPT",
-        "q": "(\"chatgpt\" OR \"codex\" OR \"cowork\") (\"hướng dẫn\" OR \"mẹo\" OR \"thủ thuật\" OR \"prompt\")",
-        "lang_hint": "vi",
-        "relevance_language": "vi"
+        "tool_group": "Antigravity",
+        "q": "(\"google antigravity\" OR \"antigravity ide\" OR \"antigravity agent\") (tips OR tutorial OR workflow)",
+        "lang_hint": "en",
+        "relevance_language": "en",
+        "max_results": 8
+      },
+      {
+        "tool_group": "Codex",
+        "q": "(\"openai codex\" OR \"codex cli\" OR \"chatgpt agent\") (tips OR workflow OR tutorial)",
+        "lang_hint": "en",
+        "relevance_language": "en",
+        "max_results": 8
       }
     ]
   },
@@ -51,37 +76,25 @@
       "name": "Anthropic",
       "channel_id": "UCrDwWp7EBBv4NwvScIpBDOA",
       "enabled": true,
-      "limit": 6
+      "limit": 4
     },
     {
       "name": "OpenAI",
       "channel_id": "UCXZCJLdBC09xxGZ6gcdrc6A",
       "enabled": true,
-      "limit": 6
+      "limit": 4
     },
     {
       "name": "Google for Developers",
       "channel_id": "UC_x5XG1OV2P6uZZ5FSM9Ttw",
       "enabled": true,
-      "limit": 6
+      "limit": 4
     },
     {
       "name": "Fireship",
       "channel_id": "UCsBjURrPoezykLs9EqgamOA",
       "enabled": true,
-      "limit": 5
-    },
-    {
-      "name": "Matthew Berman",
-      "channel_id": "UCawZsQWqfGSbCI5yjkdVkTA",
-      "enabled": true,
-      "limit": 5
-    },
-    {
-      "name": "Matt Wolfe",
-      "channel_id": "UChpleBmo18P08aKCIgti38g",
-      "enabled": true,
-      "limit": 5
+      "limit": 4
     }
   ],
   "rss_keywords_filter": [
@@ -91,11 +104,7 @@
     "codex",
     "cowork",
     "mcp",
-    "agent",
-    "prompt",
-    "gemini",
-    "openai",
-    "anthropic"
+    "agent"
   ],
   "transcript": {
     "enabled": true,

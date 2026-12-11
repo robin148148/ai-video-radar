@@ -52,19 +52,19 @@ TOOL_ALIASES = {
 
 
 def _priority_score(item: dict[str, Any]) -> float:
-    """Ưu tiên video có lượt xem/like tốt, có chapters/transcript và không bị quá ngắn."""
+    """Ưu tiên mạnh video Tiếng Việt; video nước ngoài chỉ lấy nguồn chất lượng cao cho NotebookLM."""
     views = max(0, int(item.get("views") or 0))
     likes = max(0, int(item.get("likes") or 0))
-    base = math.log10(views + 10) * 2.2 + math.log10(likes + 10) * 1.3
+    base = math.log10(views + 10) * 2.0 + math.log10(likes + 10) * 1.2
 
     bonus = 0.0
+    if item.get("language") == "vi":
+        bonus += 5.0
     if item.get("chapters"):
         bonus += 1.5
     if item.get("transcript_snippet"):
         bonus += 1.0
     if item.get("source") == "YouTube RSS":
-        bonus += 1.2
-    if item.get("language") == "vi":
         bonus += 0.8
     if not item.get("is_short"):
         bonus += 0.6
@@ -182,23 +182,27 @@ def _build_gemini_prompt(candidates: list[dict[str, Any]], min_score: int) -> st
         for c in candidates
     ]
 
-    return f"""Bạn là Biên tập viên Video AI thực chiến cho hệ thống "AI Video Radar" (tập trung 5 công cụ: Claude, Antigravity, ChatGPT, Codex, Cowork).
+    return f"""Bạn là Biên tập viên Video AI thực chiến cho hệ thống "AI Video Radar" phục vụ **người dùng Việt Nam** (tập trung 5 công cụ: Claude, Antigravity, ChatGPT, Codex, Cowork).
+
+NGUYÊN TẮC ƯU TIÊN NGÔN NGỮ:
+- **Video Tiếng Việt (`language: "vi"`):** Đây là nội dung XEM CHÍNH cho người Việt. Ưu tiên giữ lại mọi video có hướng dẫn, mẹo, cách dùng thực tế rõ ràng (`score >= {min_score}`).
+- **Video Tiếng nước ngoài (`language: "en"`):** Chỉ dùng làm **NGUỒN THAM KHẢO ĐƯA VÀO NOTEBOOKLM** để phân tích chuyên sâu thành bản tiếng Việt. Hãy chấm khắt khe hơn — chỉ giữ lại những video nước ngoài thực sự sâu sắc, nhiều kỹ thuật/workflow mới đáng đưa vào NotebookLM.
 
 Nhiệm vụ của bạn khi thẩm định danh sách video YouTube bên dưới:
 1. LOẠI BỎ TRIỆT ĐỂ:
    - Video clickbait, giật tít, chỉ đọc tin tức công nghệ hoặc phản ứng (reaction) mà KHÔNG có mẹo, thao tác, prompt hay workflow thực hành.
    - Video lạc đề (game, nhạc, phim, không gian văn phòng coworking truyền thống, khoa học viễn tưởng không liên quan AI).
-2. CHẤM ĐIỂM `score` (số nguyên 1-10) dựa trên: tính ứng dụng thực tế, độ rõ ràng của hướng dẫn/workflow, và giá trị cho người dùng AI.
+2. CHẤM ĐIỂM `score` (số nguyên 1-10) dựa trên: tính ứng dụng thực tế, độ rõ ràng của hướng dẫn/workflow, và giá trị cho người dùng AI Việt Nam.
 3. CHỈ GIỮ LẠI các video đạt `score >= {min_score}`.
 4. PHÂN NHÓM CHÍNH XÁC mỗi video vào ĐÚNG 1 trong 5 `tool_group`:
    - "Claude" | "Antigravity" | "ChatGPT" | "Codex" | "Cowork"
 5. PHÂN LOẠI `format` vào 1 trong 4 dạng:
    - "Mẹo nhanh" | "Workflow thực chiến" | "Prompt & Cấu hình" | "Deep Dive"
-6. VIẾT TIẾNG VIỆT tự nhiên, súc tích để người dùng đọc lướt 15 giây là nắm ngay mẹo hay:
+6. VIẾT TIẾNG VIỆT tự nhiên, súc tích:
    - `title`: Tiêu đề tiếng Việt gọn, rõ ý (không giật tít).
-   - `summary_vi`: 2 câu súc tích video dạy gì và giải quyết bài toán nào.
-   - `key_tips_vi`: Mảng 2 đến 3 gạch đầu dòng ngắn gọn, cụ thể các mẹo/bước làm chính trong video.
-   - `apply_now_vi`: 1 câu gợi ý áp dụng ngay vào công việc hằng ngày.
+   - `summary_vi`: 2 câu súc tích video dạy gì (nếu là video nước ngoài, nêu rõ lý do đáng đưa vào NotebookLM phân tích).
+   - `key_tips_vi`: Mảng 2 đến 3 gạch đầu dòng ngắn gọn, cụ thể các mẹo/ý chính trong video.
+   - `apply_now_vi`: 1 câu gợi ý áp dụng ngay (nếu là video nước ngoài, gợi ý câu hỏi hay nên hỏi NotebookLM).
    - `tags`: Tối đa 3 từ khóa ngắn gọn (không dấu `#`).
 
 ĐỊNH DẠNG JSON BẮT BUỘC:
@@ -418,8 +422,15 @@ def curate_videos(
             )
             seen_ids.add(vid)
 
-        curated.sort(key=lambda x: (x["score"], x["views"]), reverse=True)
-        logger.info("Gemini curated %d videos with score >= %d.", len(curated), min_score)
+        # Sắp xếp ưu tiên video Tiếng Việt lên đầu, sau đó theo điểm AI và lượt xem
+        curated.sort(key=lambda x: (1 if x["language"] == "vi" else 0, x["score"], x["views"]), reverse=True)
+        logger.info(
+            "Gemini curated %d videos (VI=%d, Foreign/NotebookLM=%d) with score >= %d.",
+            len(curated),
+            sum(1 for x in curated if x["language"] == "vi"),
+            sum(1 for x in curated if x["language"] != "vi"),
+            min_score,
+        )
         return curated, True
 
     except Exception as exc:

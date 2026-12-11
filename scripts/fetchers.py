@@ -166,11 +166,12 @@ def fetch_youtube_api(cfg: dict[str, Any], fetched_at: str) -> list[dict[str, An
         logger.warning("Missing YOUTUBE_API_KEY; skipping YouTube Data API v3 fetch (will rely on RSS).")
         return []
 
-    hours_back = int(cfg.get("hours_back", 72))
-    max_per_query = int(cfg.get("max_results_per_query", 10))
+    hours_back = int(cfg.get("hours_back", 120))
+    max_per_query = int(cfg.get("max_results_per_query", 12))
     min_dur = int(cfg.get("min_duration_sec", 30))
     max_dur = int(cfg.get("max_duration_sec", 3600))
-    min_views = int(cfg.get("min_views", 100))
+    min_views = int(cfg.get("min_views", 50))
+    foreign_min_views = int(cfg.get("foreign_min_views", 1000))
     published_after = (
         (datetime.now(timezone.utc) - timedelta(hours=hours_back))
         .replace(microsecond=0)
@@ -192,11 +193,13 @@ def fetch_youtube_api(cfg: dict[str, Any], fetched_at: str) -> list[dict[str, An
                 "q": q_str,
                 "order": "relevance",
                 "publishedAfter": published_after,
-                "maxResults": max_per_query,
+                "maxResults": int(q_cfg.get("max_results", max_per_query)),
                 "key": api_key,
             }
             if q_cfg.get("relevance_language"):
                 params["relevanceLanguage"] = q_cfg["relevance_language"]
+            if q_cfg.get("region_code"):
+                params["regionCode"] = q_cfg["region_code"]
 
             resp = requests.get(
                 "https://www.googleapis.com/youtube/v3/search",
@@ -245,14 +248,17 @@ def fetch_youtube_api(cfg: dict[str, Any], fetched_at: str) -> list[dict[str, An
 
         views = int(stats.get("viewCount") or 0)
         likes = int(stats.get("likeCount") or 0)
-        if views < min_views:
-            continue
 
         title = (snippet.get("title") or "").strip()
         desc = (snippet.get("description") or "").strip()
         channel = (snippet.get("channelTitle") or "YouTube Channel").strip()
         api_lang = snippet.get("defaultAudioLanguage") or snippet.get("defaultLanguage") or ""
         lang = detect_language(title, desc, api_lang=api_lang, hint=meta["lang_hint"])
+
+        # Ưu tiên giữ video tiếng Việt từ ngưỡng view thấp; video nước ngoài lọc kỹ hơn để làm nguồn NotebookLM chất lượng
+        required_views = min_views if lang == "vi" else foreign_min_views
+        if views < required_views:
+            continue
         tool_group = infer_tool_group(f"{title} {desc[:300]}", default_group=meta["tool_hint"])
         chapters = extract_chapters(desc)
         raw_tags = (snippet.get("tags") or [])[:5]
