@@ -232,7 +232,15 @@ def _parse_json_response(raw_text: str) -> list[dict[str, Any]]:
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text)
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end > start:
+            data = json.loads(text[start : end + 1])
+        else:
+            raise
     if isinstance(data, list):
         return [x for x in data if isinstance(x, dict)]
     if isinstance(data, dict):
@@ -240,6 +248,91 @@ def _parse_json_response(raw_text: str) -> list[dict[str, Any]]:
             if isinstance(data.get(key), list):
                 return [x for x in data[key] if isinstance(x, dict)]
     return []
+
+
+DEFAULT_OPENROUTER_MODELS = (
+    "openrouter/free",
+    "google/gemma-3-27b-it:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
+)
+
+
+def _call_openrouter_fallback(
+    prompt: str,
+    api_key: str,
+    models: list[str] | tuple[str, ...] = DEFAULT_OPENROUTER_MODELS,
+    app_title: str = "AI Video Radar",
+    app_referer: str = "https://github.com/robin148148/ai-video-radar",
+) -> tuple[str, str]:
+    """Gọi OpenRouter (chuẩn OpenAI) làm tầng dự phòng khi toàn bộ model Gemini lỗi."""
+    import requests
+
+    url = "https://openrouter.ai/api/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "HTTP-Referer": app_referer,
+        "X-Title": app_title,
+    }
+    last_exc: Exception | None = None
+
+    for m_name in models:
+        for attempt in range(1, 3):
+            payload: dict[str, Any] = {
+                "model": m_name,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "Bạn là biên tập viên AI. Luôn trả về đúng một đối tượng JSON hợp lệ, không kèm giải thích ngoài JSON.",
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0.2,
+            }
+            if attempt == 1:
+                payload["response_format"] = {"type": "json_object"}
+            try:
+                logger.info(
+                    "Calling OpenRouter fallback (%s, attempt %d/2)...",
+                    m_name,
+                    attempt,
+                )
+                resp = requests.post(url, headers=headers, json=payload, timeout=120)
+                if resp.status_code == 400 and attempt == 1 and "response_format" in payload:
+                    logger.warning(
+                        "OpenRouter model '%s' rejected response_format (400). Retrying without response_format...",
+                        m_name,
+                    )
+                    continue
+                if resp.status_code in (429, 500, 502, 503, 504):
+                    err_msg = f"HTTP {resp.status_code}: {resp.text[:300]}"
+                    last_exc = RuntimeError(err_msg)
+                    if attempt < 2:
+                        logger.warning("OpenRouter '%s' transient error (%s). Retrying in 10s...", m_name, err_msg)
+                        time.sleep(10)
+                        continue
+                    logger.warning("OpenRouter '%s' failed (%s). Trying next model...", m_name, err_msg)
+                    break
+                resp.raise_for_status()
+                body = resp.json()
+                choices = body.get("choices") or []
+                content = ""
+                if choices and isinstance(choices[0], dict):
+                    content = str((choices[0].get("message") or {}).get("content") or "").strip()
+                if not content:
+                    raise RuntimeError(f"Empty content from OpenRouter model '{m_name}'")
+                served_model = str(body.get("model") or m_name)
+                return content, served_model
+            except Exception as exc:
+                last_exc = exc
+                if _is_transient_error(exc) and attempt < 2:
+                    logger.warning("OpenRouter '%s' transient error (%s). Retrying in 10s...", m_name, exc)
+                    time.sleep(10)
+                    continue
+                logger.warning("OpenRouter '%s' failed (%s). Trying next model...", m_name, exc)
+                break
+
+    raise last_exc or RuntimeError("All OpenRouter fallback models failed.")
 
 
 def fallback_curate(candidates: list[dict[str, Any]], min_score: int = 7, max_items: int = 24) -> list[dict[str, Any]]:
@@ -309,60 +402,82 @@ def curate_videos(
     logger.info("Pre-filtered %d -> %d top videos for AI curation.", len(candidates), len(shortlist))
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if force_fallback or not api_key:
-        reason = "--no-ai flag" if force_fallback else "missing GEMINI_API_KEY"
+    openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    openrouter_models = list(cur_cfg.get("openrouter_models", DEFAULT_OPENROUTER_MODELS))
+
+    if force_fallback or (not api_key and not openrouter_key):
+        reason = "--no-ai flag" if force_fallback else "missing GEMINI_API_KEY and OPENROUTER_API_KEY"
         logger.warning("Running in safe fallback mode (%s). Output videos will have is_curated=false.", reason)
         return fallback_curate(shortlist, min_score=min_score), False
 
     try:
-        from google import genai
-        from google.genai import types
-
-        client = genai.Client(api_key=api_key)
         prompt = _build_gemini_prompt(shortlist, min_score=min_score)
+        raw_text = ""
+        used_provider = ""
+        gemini_exc: Exception | None = None
 
-        response = None
-        used_model = model_name
-        last_exc: Exception | None = None
-        retry_delays = (5, 15, 30)
+        if api_key:
+            from google import genai
+            from google.genai import types
 
-        for m_name in models_to_try:
-            for attempt in range(1, max_retries + 1):
-                try:
-                    logger.info(
-                        "Calling Gemini API (%s, attempt %d/%d) with %d videos...",
-                        m_name,
-                        attempt,
-                        max_retries,
-                        len(shortlist),
-                    )
-                    response = client.models.generate_content(
-                        model=m_name,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            temperature=0.2,
-                        ),
-                    )
-                    used_model = m_name
+            client = genai.Client(api_key=api_key)
+            response = None
+            used_model = model_name
+            retry_delays = (5, 15, 30)
+
+            for m_name in models_to_try:
+                for attempt in range(1, max_retries + 1):
+                    try:
+                        logger.info(
+                            "Calling Gemini API (%s, attempt %d/%d) with %d videos...",
+                            m_name,
+                            attempt,
+                            max_retries,
+                            len(shortlist),
+                        )
+                        response = client.models.generate_content(
+                            model=m_name,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(
+                                response_mime_type="application/json",
+                                temperature=0.2,
+                            ),
+                        )
+                        used_model = m_name
+                        break
+                    except Exception as model_exc:
+                        gemini_exc = model_exc
+                        if _is_transient_error(model_exc) and attempt < max_retries:
+                            wait_s = retry_delays[min(attempt - 1, len(retry_delays) - 1)]
+                            logger.warning("Model '%s' hit transient error (%s). Retrying in %ds...", m_name, model_exc, wait_s)
+                            time.sleep(wait_s)
+                            continue
+                        logger.warning("Model '%s' failed (%s). Trying next fallback model...", m_name, model_exc)
+                        break
+                if response is not None:
                     break
-                except Exception as model_exc:
-                    last_exc = model_exc
-                    if _is_transient_error(model_exc) and attempt < max_retries:
-                        wait_s = retry_delays[min(attempt - 1, len(retry_delays) - 1)]
-                        logger.warning("Model '%s' hit transient error (%s). Retrying in %ds...", m_name, model_exc, wait_s)
-                        time.sleep(wait_s)
-                        continue
-                    logger.warning("Model '%s' failed (%s). Trying next fallback model...", m_name, model_exc)
-                    break
+
             if response is not None:
-                break
+                raw_text = response.text or ""
+                used_provider = f"Gemini ({used_model})"
+                logger.info("Gemini API succeeded using model '%s'.", used_model)
 
-        if response is None:
-            raise last_exc or RuntimeError("All configured Gemini models failed.")
+        if not raw_text:
+            if openrouter_key:
+                logger.warning("Gemini unavailable (%s). Falling back to OpenRouter...", gemini_exc or "no GEMINI_API_KEY")
+                raw_text, or_model = _call_openrouter_fallback(
+                    prompt=prompt,
+                    api_key=openrouter_key,
+                    models=openrouter_models,
+                    app_title="AI Video Radar",
+                    app_referer="https://github.com/robin148148/ai-video-radar",
+                )
+                used_provider = f"OpenRouter ({or_model})"
+                logger.info("OpenRouter API succeeded using model '%s'.", or_model)
+            else:
+                raise gemini_exc or RuntimeError("All configured Gemini models failed and OPENROUTER_API_KEY is not set.")
 
-        logger.info("Gemini API succeeded using model '%s'.", used_model)
-        raw_ai_items = _parse_json_response(response.text or "")
+        raw_ai_items = _parse_json_response(raw_text)
         by_id = {c["id"]: c for c in shortlist}
 
         curated: list[dict[str, Any]] = []
@@ -425,7 +540,8 @@ def curate_videos(
         # Sắp xếp ưu tiên video Tiếng Việt lên đầu, sau đó theo điểm AI và lượt xem
         curated.sort(key=lambda x: (1 if x["language"] == "vi" else 0, x["score"], x["views"]), reverse=True)
         logger.info(
-            "Gemini curated %d videos (VI=%d, Foreign/NotebookLM=%d) with score >= %d.",
+            "AI (%s) curated %d videos (VI=%d, Foreign/NotebookLM=%d) with score >= %d.",
+            used_provider,
             len(curated),
             sum(1 for x in curated if x["language"] == "vi"),
             sum(1 for x in curated if x["language"] != "vi"),
@@ -434,5 +550,5 @@ def curate_videos(
         return curated, True
 
     except Exception as exc:
-        logger.error("All Gemini models failed (%s). Preserving existing data/ untouched.", exc)
+        logger.error("All AI providers (Gemini + OpenRouter) failed (%s). Preserving existing data/ untouched.", exc)
         return None, False
