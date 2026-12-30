@@ -251,9 +251,12 @@ def _parse_json_response(raw_text: str) -> list[dict[str, Any]]:
 
 
 DEFAULT_OPENROUTER_MODELS = (
+    # Tầng 2A: Miễn phí ($0) — ưu tiên gọi trước
     "openrouter/free",
-    "google/gemma-3-27b-it:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
+    "google/gemma-4-31b-it:free",
+    # Tầng 2B: Dự phòng trả phí siêu rẻ (~$0.0005-$0.001/lần) — đảm bảo 100% uptime
+    "google/gemini-2.5-flash-lite",
+    "openai/gpt-4o-mini",
 )
 
 
